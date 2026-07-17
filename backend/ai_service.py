@@ -1,3 +1,4 @@
+# Core AI communication layer: provider-neutral request building, retries, cost estimation, and the agentic tool-calling stream.
 import os
 import json
 import asyncio
@@ -118,6 +119,22 @@ async def get_ai_response(
     thinking: Optional[str] = None,
     base_url: Optional[str] = None
 ) -> Dict[str, Any]:
+    """
+    Perform a single, non-streaming chat completion against the chosen provider.
+
+    Args:
+        provider: One of openai | openrouter | kilo | gemini | lmstudio | ollama.
+        model: Model id (falls back to a provider default when empty).
+        api_key: Provider API key (optional for local providers).
+        prompt: The user's prompt text.
+        history: Optional prior messages (role/content dicts) for context.
+        use_search: Reserved flag for web-search augmentation (passed through).
+        thinking: Thinking level (disabled | low | mid | high) injected as a system instruction.
+        base_url: Optional override for the provider endpoint (used by local servers).
+
+    Returns:
+        A dict with "content" (the assistant text) and "cost" (estimated USD).
+    """
     content = ""
     usage = {"prompt_tokens": 0, "completion_tokens": 0}
     thinking_instruction = _build_thinking_instruction(thinking)
@@ -222,6 +239,32 @@ async def get_ai_chat_stream(
     user_context: Optional[Dict[str, Any]] = None,
     base_url: Optional[str] = None
 ):
+    """
+    Agentic, tool-calling chat generator. Yields Server-Sent Event strings to the client.
+
+    Builds the message list (thinking instruction + context prompt + history + user query),
+    attaches the registered tool manifests, and loops (up to MAX_TOOL_LOOPS=5):
+      - If the model returns tool_calls, executes each via the registry, emits progress and
+        artifact frames, appends tool results, and loops again.
+      - If no tool calls, streams the final answer in ~30-char chunks and breaks.
+
+    Args:
+        provider: Target provider (openai | openrouter | kilo | gemini | lmstudio | ollama).
+        model: Model id (provider default when empty).
+        api_key: Provider API key (optional for local providers).
+        history: Prior conversation messages (role/content dicts).
+        context_prompt: System prompt describing the assistant's role and tool usage.
+        last_response: Previously accumulated assistant text (kept for compatibility).
+        user_query: The current user message.
+        use_search: Reserved web-search flag.
+        thinking: Thinking level (disabled | low | mid | high).
+        context_data: Optional extra structured context for the model.
+        user_context: Optional context forwarded to tool executors.
+        base_url: Optional endpoint override for local providers.
+
+    Yields:
+        SSE-formatted strings: progress frames, raw content chunks, and artifact frames.
+    """
     from ai_tools.registry import registry
     
     messages: List[Dict[str, str]] = []

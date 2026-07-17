@@ -1,3 +1,4 @@
+# FastAPI application entry point: defines the REST/SSE endpoints, CORS, and per-provider model-listing helpers.
 import json
 import logging
 import httpx
@@ -165,6 +166,12 @@ def _list_ollama_models(base_url: Optional[str]):
 
 @app.post("/api/ai/test", response_model=AiTestSettingsResponse)
 async def test_ai_settings_endpoint(request: AiTestSettingsRequest):
+    """
+    Verify that the supplied provider credentials work by sending a tiny probe prompt
+    ("this is a test, reply OK") through `get_ai_response`. Maps common HTTP error codes
+    (401, 429, 503, 404) to friendly messages and returns an AiTestSettingsResponse
+    with success status, a human-readable message, and optional error details.
+    """
     try:
         result = await get_ai_response(
             provider=request.provider,
@@ -190,6 +197,12 @@ async def test_ai_settings_endpoint(request: AiTestSettingsRequest):
 
 @app.post("/api/ai/models", response_model=AiModelsResponse)
 async def list_models_endpoint(request: AiModelsRequest):
+    """
+    Return the list of available models for a provider. Dispatches to the provider-specific
+    lister (e.g. _list_openai_models, _list_ollama_models). Each lister returns a tuple of
+    (models, source, note) where source is one of "rest" | "fallback" | "local" | "error".
+    On failure it returns an empty list with source="error" and the exception message.
+    """
     prov_lower = request.provider.lower()
     if prov_lower not in ("openai", "openrouter", "gemini", "lmstudio", "ollama", "kilo"):
         raise HTTPException(status_code=400, detail="Unsupported provider")
@@ -212,6 +225,13 @@ async def list_models_endpoint(request: AiModelsRequest):
 
 @app.post("/api/ai/tool-chat")
 async def tool_chat_endpoint(request: ToolChatRequest):
+    """
+    Streaming tool-calling chat endpoint. Wraps `get_ai_chat_stream` in an SSE generator that
+    emits progress/content/artifact/metadata/done frames to the client. Trims history to the
+    last 12 messages, supplies a fixed context prompt instructing the model when to use the
+    calculator and random_greeting tools, and appends a final cost + conversation_id metadata
+    frame. Any exception is emitted as an error frame followed by done.
+    """
     async def sse_generator():
         accumulated_response = ""
         try:

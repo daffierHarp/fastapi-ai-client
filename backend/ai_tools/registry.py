@@ -1,9 +1,11 @@
+# In-memory registry that stores tool manifests and their async executors, and runs them on demand.
 import json
 import uuid
 import asyncio
 from typing import Dict, Any, Callable
 from ai_tools.models import ToolManifestEntry
 
+# Holds registered tools (manifest + executor) and provides lookup and execution.
 class ToolRegistry:
     def __init__(self):
         self.tools: Dict[str, ToolManifestEntry] = {}

@@ -1,3 +1,4 @@
+# Pytest configuration: ensures the backend package root is importable during test collection.
 import sys
 import os
 import pytest

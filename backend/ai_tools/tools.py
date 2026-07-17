@@ -1,3 +1,4 @@
+# Demo tool implementations (calculator + random greeting) registered into the global tool registry.
 import ast
 import operator
 import random
@@ -46,6 +47,14 @@ def _safe_eval(node):
         raise TypeError(f"Unsupported expression node: {type(node).__name__}")
 
 async def _calculator_executor(params: Dict[str, Any], user_context: Any = None) -> Dict[str, Any]:
+    """
+    Safely evaluate a basic arithmetic expression using Python's `ast` module.
+
+    Only numeric literals and a whitelisted set of binary/unary operators
+    (+, -, *, /, **, unary +/-) are permitted, so arbitrary code cannot run.
+    Returns a dict with `success`, `artifact_type="calculator_result"`,
+    the original `expression`, and the computed `result`.
+    """
     expression = params.get("expression")
     if not expression:
         return {"success": False, "error": "No expression provided"}
@@ -83,6 +92,13 @@ _GREETINGS = {
 }
 
 async def _random_greeting_executor(params: Dict[str, Any], user_context: Any = None) -> Dict[str, Any]:
+    """
+    Generate a randomized greeting for a given name in one of three styles
+    (formal, casual, pirate). Picks a random template for the chosen style,
+    formats it with the name, and returns a dict with `success`,
+    `artifact_type="greeting_result"`, the `greeting` text, `style`, and `name`.
+    Unknown styles fall back to "casual".
+    """
     name = params.get("name", "stranger")
     style = params.get("style", "casual").lower()
     

@@ -1,3 +1,4 @@
+# Unit tests for the AI service: cost estimation, retry logic, and the tool-calling stream.
 import pytest
 from unittest.mock import AsyncMock, patch, MagicMock
 import httpx

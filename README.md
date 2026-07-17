@@ -68,5 +68,11 @@ Demo tools are intentionally generic (a calculator and a random-greeting generat
 * **Add a Provider**: Add a new `elif provider.lower() == "new-provider":` branch in `get_ai_response` and `get_ai_chat_stream` in `ai_service.py` and map requests/responses to the standard OpenAI chat structure.
 * **Add a Tool**: Declare and register it in `ai_tools/tools.py`. Returning an `artifact_type` will automatically bubble up to the SSE loop and render as a custom visual artifact in the frontend.
 
+# Disclaimer
+
+This project was built and implemented through various AI agents and tools. In the end "agy" (anti-gravity CLI) extracted and fixed a demo project presented here, and vscode-github-copilot assisted in creating further documentation (using Tencent Hy3 model through open-router).
+
+This project was extracted from a private project that isn't public on GitHub.
+
 ## License
 Released under the MIT License. Provided "AS IS", without warranty of any kind. See `LICENSE` for details.

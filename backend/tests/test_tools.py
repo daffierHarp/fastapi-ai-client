@@ -1,3 +1,4 @@
+# Unit tests for the demo tools (calculator + random greeting) via the tool registry.
 import pytest
 from ai_tools.registry import registry
 import ai_tools # imports tools and registers them
